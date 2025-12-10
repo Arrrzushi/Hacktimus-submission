@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stylo - AI Shopping Assistant</title>
+  <style>
+    /* ============================
+       CSS VARIABLES & RESET
+    ============================ */
+    :root {
+      --bg-main: #f8f9fc;
+      --bg-card: #ffffff;
+      --bg-secondary: #f1f3f9;
+      --accent: #18181b;
+      --accent-light: #3f3f46;
+      --accent-glow: rgba(24, 24, 27, 0.15);
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --primary-glow: rgba(99, 102, 241, 0.2);
+      --text-dark: #18181b;
+      --text-medium: #3f3f46;
+      --text-light: #71717a;
+      --text-muted: #a1a1aa;
+      --border: #e4e4e7;
+      --success: #22c55e;
+      --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+      --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.08), 0 8px 32px rgba(0, 0, 0, 0.04);
+      --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 9999px;
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-dark);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    /* ============================
+       HEADER
+    ============================ */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .brand {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      letter-spacing: -0.5px;
+    }
+
+    .brand span {
+      color: var(--primary);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .ai-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-xl);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+
+    .ai-badge::before {
+      content: "✦";
+      font-size: 0.65rem;
+    }
+
+    .cart-btn {
+      position: relative;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.6rem 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-dark);
+      transition: var(--transition);
+    }
+
+    .cart-btn:hover {
+      border-color: var(--primary);
+      background: white;
+    }
+
+    .cart-btn .cart-icon {
+      font-size: 1.1rem;
+    }
+
+    .cart-count {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: var(--primary);
+      color: white;
+      font-size: 0.65rem;
+      font-weight: 600;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cart-count.hidden {
+      display: none;
+    }
+
+    /* ============================
+       CATEGORY NAVIGATION
+    ============================ */
+    .category-nav {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 2rem;
+      position: sticky;
+      top: 60px;
+      z-index: 99;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .category-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-btn {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: var(--bg-card);
+      color: var(--text-medium);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .nav-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .nav-btn .count {
+      background: rgba(255,255,255,0.2);
+      padding: 0.1rem 0.4rem;
+      border-radius: var(--radius-xl);
+      font-size: 0.7rem;
+      margin-left: 0.35rem;
+    }
+
+    .nav-btn:not(.active) .count {
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+    }
+
+    /* ============================
+       MAIN LAYOUT
+    ============================ */
+    .main-container {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 2rem;
+      padding: 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1200px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ============================
+       PRODUCT SECTIONS
+    ============================ */
+    .products-column {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .category-section {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+    }
+
+    .category-section.hidden {
+      display: none;
+    }
+
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .category-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .category-title::before {
+      content: "";
+      width: 3px;
+      height: 18px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    .category-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--bg-secondary);
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-xl);
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ============================
+       PRODUCT CARDS
+    ============================ */
+    .product-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: var(--transition);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+      border-color: transparent;
+    }
+
+    .product-card.highlighted {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow), var(--shadow-hover);
+      animation: pulse 1.5s ease-in-out 3;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px var(--primary-glow), var(--shadow-hover); }
+      50% { box-shadow: 0 0 0 6px var(--primary-glow), var(--shadow-hover); }
+    }
+
+    .product-image {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      display: block;
+      background: var(--bg-secondary);
+    }
+
+    .product-info {
+      padding: 1rem;
+    }
+
+    .product-tag {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.75rem;
+      background: var(--text-dark);
+      color: white;
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 0.3rem 0.6rem;
+      border-radius: var(--radius-xl);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .product-tag.sale {
+      background: #ef4444;
+    }
+
+    .product-tag.new {
+      background: var(--primary);
+    }
+
+    .product-tag.trending {
+      background: #f59e0b;
+    }
+
+    .product-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-dark);
+      margin-bottom: 0.2rem;
+    }
+
+    .product-category {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .product-price {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .product-price .original {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+      font-weight: 400;
+    }
+
+    /* ============================
+       PRODUCT MODAL
+    ============================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .product-modal {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-modal);
+      transform: scale(0.9) translateY(20px);
+      transition: all 0.3s ease;
+    }
+
+    .modal-overlay.active .product-modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.25rem;
+      color: var(--text-medium);
+      transition: var(--transition);
+      z-index: 10;
+    }
+
+    .modal-close:hover {
+      background: var(--text-dark);
+      color: white;
+      border-color: var(--text-dark);
+    }
+
+    .modal-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      position: relative;
+    }
+
+    @media (max-width: 768px) {
+      .modal-content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .modal-image-section {
+      position: relative;
+    }
+
+    .modal-image {
+      width: 100%;
+      height: 100%;
+      min-height: 400px;
+      object-fit: cover;
+      border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    }
+
+    @media (max-width: 768px) {
+      .modal-image {
+        min-height: 300px;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      }
+    }
+
+    .modal-tag {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: var(--text-dark);
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.4rem 0.8rem;
+      border-radius: var(--radius-xl);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .modal-tag.sale { background: #ef4444; }
+    .modal-tag.new { background: var(--primary); }
+    .modal-tag.trending { background: #f59e0b; }
+
+    .modal-details {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-category {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 0.75rem;
+      line-height: 1.2;
+    }
+
+    .modal-price {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .modal-price .original {
+      font-size: 1rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+      font-weight: 400;
+    }
+
+    .modal-description {
+      color: var(--text-medium);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .size-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .size-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .size-guide-link {
+      font-size: 0.75rem;
+      color: var(--primary);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .size-options {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .size-btn {
+      min-width: 48px;
+      height: 48px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text-dark);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .size-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .size-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .size-btn.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .quantity-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .quantity-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      margin-bottom: 0.75rem;
+    }
+
+    .quantity-selector {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      width: fit-content;
+    }
+
+    .qty-btn {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-dark);
+      font-size: 1.25rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:first-child {
+      border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    }
+
+    .qty-btn:last-child {
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    .qty-btn:hover {
+      background: var(--border);
+    }
+
+    .qty-value {
+      width: 60px;
+      height: 44px;
+      border: 1px solid var(--border);
+      border-left: none;
+      border-right: none;
+      background: var(--bg-card);
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: auto;
+    }
+
+    .add-to-cart-btn {
+      flex: 1;
+      padding: 1rem 1.5rem;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .add-to-cart-btn:hover {
+      background: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .add-to-cart-btn.added {
+      background: var(--success);
+    }
+
+    .wishlist-btn {
+      width: 52px;
+      height: 52px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      color: var(--text-medium);
+      font-size: 1.25rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wishlist-btn:hover {
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    .product-features {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-medium);
+    }
+
+    .feature-item .icon {
+      font-size: 1rem;
+    }
+
+    /* ============================
+       CART SIDEBAR
+    ============================ */
+    .cart-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1001;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .cart-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .cart-sidebar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 400px;
+      max-width: 100%;
+      height: 100vh;
+      background: var(--bg-card);
+      z-index: 1002;
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cart-sidebar.active {
+      transform: translateX(0);
+    }
+
+    .cart-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cart-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .cart-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      color: var(--text-medium);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .cart-close:hover {
+      color: var(--text-dark);
+    }
+
+    .cart-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+
+    .cart-empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .cart-empty-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 1rem;
+      padding: 1rem;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      margin-bottom: 0.75rem;
+    }
+
+    .cart-item-image {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+    }
+
+    .cart-item-details {
+      flex: 1;
+    }
+
+    .cart-item-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-dark);
+      margin-bottom: 0.25rem;
+    }
+
+    .cart-item-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .cart-item-price {
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .cart-item-remove {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.25rem;
+      transition: var(--transition);
+    }
+
+    .cart-item-remove:hover {
+      color: #ef4444;
+    }
+
+    .cart-footer {
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .cart-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .cart-total-label {
+      font-size: 1rem;
+      color: var(--text-medium);
+    }
+
+    .cart-total-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .checkout-btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .checkout-btn:hover {
+      background: var(--accent);
+    }
+
+    /* ============================
+       AI ASSISTANT PANEL
+    ============================ */
+    .assistant-column {
+      position: sticky;
+      top: 130px;
+      height: fit-content;
+    }
+
+    .assistant-panel {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+    }
+
+    .assistant-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .assistant-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .assistant-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .assistant-subtitle {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    #assistant-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    #assistant-status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      background: #22c55e;
+      border-radius: 50%;
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .assistant-section {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .assistant-section-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    #assistant-recommendation {
+      font-size: 0.9rem;
+      color: var(--text-dark);
+      line-height: 1.5;
+    }
+
+    #assistant-reason {
+      font-size: 0.85rem;
+      color: var(--text-medium);
+    }
+
+    #assistant-confidence {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-glow);
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-xl);
+      margin-top: 0.5rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .log-section {
+      margin-top: 1rem;
+    }
+
+    .log-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    #assistant-log {
+      max-height: 140px;
+      overflow-y: auto;
+      font-size: 0.7rem;
+      color: var(--text-light);
+      font-family: "SF Mono", Monaco, "Consolas", monospace;
+    }
+
+    .log-entry {
+      padding: 0.4rem 0.6rem;
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      margin-bottom: 0.35rem;
+      border-left: 2px solid var(--primary);
+    }
+
+    .log-entry:last-child {
+      margin-bottom: 0;
+    }
+
+    /* automated Recommendations */
+    .automated-recommendations {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .rec-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      background: white;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+      border: 1px solid transparent;
+    }
+
+    .rec-item:hover {
+      border-color: var(--primary);
+      transform: translateX(4px);
+    }
+
+    .rec-badge {
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--radius-xl);
+      background: #ef4444;
+      color: white;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .rec-badge.new {
+      background: #f59e0b;
+    }
+
+    .rec-badge.hot {
+      background: var(--primary);
+    }
+
+    .rec-name {
+      flex: 1;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-dark);
+    }
+
+    .rec-price {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* ============================
+       TOAST NOTIFICATION
+    ============================ */
+    #ai-toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--text-dark);
+      color: white;
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      font-size: 0.875rem;
+      font-weight: 500;
+      max-width: 340px;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+      z-index: 1000;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    #ai-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    #ai-toast.clickable {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      animation: pulse-toast 1.5s ease-in-out infinite;
+    }
+
+    #ai-toast.clickable:hover {
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    @keyframes pulse-toast {
+      0%, 100% { box-shadow: 0 8px 32px rgba(99, 102, 241, 0.3); }
+      50% { box-shadow: 0 8px 40px rgba(99, 102, 241, 0.5); }
+    }
+
+    #ai-toast::before {
+      content: "✦";
+      font-size: 0.75rem;
+      opacity: 0.7;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    /* ============================
+       SCROLLBAR STYLING
+    ============================ */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* ============================
+       RESPONSIVE ADJUSTMENTS
+    ============================ */
+    @media (max-width: 768px) {
+      header {
+        padding: 1rem;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .header-left, .header-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .category-nav {
+        padding: 0.75rem 1rem;
+        top: 120px;
+      }
+
+      .main-container {
+        padding: 1rem;
+        gap: 1.5rem;
+      }
+
+      .products-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+      }
+
+      .product-image {
+        height: 140px;
+      }
+
+      .assistant-column {
+        position: static;
+      }
+
+      #ai-toast {
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+        max-width: none;
+      }
+
+      .modal-overlay {
+        padding: 0;
+        align-items: flex-end;
+      }
+
+      .product-modal {
+        max-height: 95vh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ============================
+       HEADER
+  ============================ -->
+  <header>
+    <div class="header-left">
+      <div class="brand">Stylo<span>.</span></div>
+    </div>
+    <div class="header-right">
+      <div class="ai-badge">AI Shopping Assistant</div>
+      <button class="cart-btn" id="cart-btn">
+        <span class="cart-icon">🛒</span>
+        <span>Cart</span>
+        <span class="cart-count hidden" id="cart-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================
+       CATEGORY NAVIGATION
+  ============================ -->
+  <nav class="category-nav">
+    <button class="nav-btn active" data-filter="all">All Products <span class="count">36</span></button>
+    <button class="nav-btn" data-filter="hoodies">Hoodies <span class="count">6</span></button>
+    <button class="nav-btn" data-filter="shirts">Shirts <span class="count">6</span></button>
+    <button class="nav-btn" data-filter="jackets">Jackets <span class="count">6</span></button>
+    <button class="nav-btn" data-filter="pants">Pants <span class="count">6</span></button>
+    <button class="nav-btn" data-filter="shoes">Shoes <span class="count">6</span></button>
+    <button class="nav-btn" data-filter="accessories">Accessories <span class="count">6</span></button>
+  </nav>
+
+  <!-- ============================
+       MAIN CONTENT
+  ============================ -->
+  <main class="main-container">
+    <!-- Products Column -->
+    <div class="products-column">
+      
+      <!-- Hoodies Section -->
+      <section class="category-section" data-category-section="hoodies">
+        <div class="category-header">
+          <h2 cai-toastlass="category-title">Hoodies</h2>
+          <span class="category-count">6 items</span>
+        </div>
+        <div class="products-grid">
+          <div class="product-card" data-product-id="H1" data-category="hoodies" data-name="Essential Comfort Hoodie" data-price="79.00" data-image="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&h=600&fit=crop&q=80" data-tag="Best Seller" data-desc="Ultra-soft cotton blend hoodie with a relaxed fit. Features a cozy kangaroo pocket and adjustable drawstring hood.">
+            <span class="product-tag">Best Seller</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=360&fit=crop&q=80" alt="Essential Comfort Hoodie">
+            <div class="product-info">
+              <div class="product-name">Essential Comfort Hoodie</div>
+              <div class="product-category">Hoodies</div>
+              <div class="product-price">$79.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="H2" data-category="hoodies" data-name="Oversized Cloud Hoodie" data-price="89.00" data-image="https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?w=600&h=600&fit=crop&q=80" data-desc="Embrace the oversized trend with this cloud-soft hoodie. Perfect for lounging or layering.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?w=400&h=360&fit=crop&q=80" alt="Oversized Cloud Hoodie">
+            <div class="product-info">
+              <div class="product-name">Oversized Cloud Hoodie</div>
+              <div class="product-category">Hoodies</div>
+              <div class="product-price">$89.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="H3" data-category="hoodies" data-name="Tech Zip-Up Hoodie" data-price="99.00" data-image="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=600&h=600&fit=crop&q=80" data-tag="new" data-desc="Performance meets style. Water-resistant fabric with hidden zip pockets and thumbholes.">
+            <span class="product-tag new">New</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=400&h=360&fit=crop&q=80" alt="Tech Zip-Up Hoodie">
+            <div class="product-info">
+              <div class="product-name">Tech Zip-Up Hoodie</div>
+              <div class="product-category">Hoodies</div>
+              <div class="product-price">$99.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="H4" data-category="hoodies" data-name="Cashmere Blend Hoodie" data-price="149.00" data-image="https://images.unsplash.com/photo-1542406775-ade58c52d2e4?w=600&h=600&fit=crop&q=80" data-desc="Luxury cashmere blend for ultimate softness. Elevated casual wear at its finest.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1542406775-ade58c52d2e4?w=400&h=360&fit=crop&q=80" alt="Cashmere Blend Hoodie">
+            <div class="product-info">
+              <div class="product-name">Cashmere Blend Hoodie</div>
+              <div class="product-category">Hoodies</div>
+              <div class="product-price">$149.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="H5" data-category="hoodies" data-name="Athletic Pullover" data-price="59.00" data-original-price="79.00" data-image="https://images.unsplash.com/photo-1509942774463-acf339cf87d5?w=600&h=600&fit=crop&q=80" data-tag="sale" data-desc="Lightweight performance pullover perfect for workouts or everyday wear.">
+            <span class="product-tag sale">Sale</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1509942774463-acf339cf87d5?w=400&h=360&fit=crop&q=80" alt="Athletic Pullover">
+            <div class="product-info">
+              <div class="product-name">Athletic Pullover</div>
+              <div class="product-category">Hoodies</div>
+              <div class="product-price">$59.00 <span class="original">$79.00</span></div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="H6" data-category="hoodies" data-name="Vintage Washed Hoodie" data-price="85.00" data-image="https://images.unsplash.com/photo-1614975059251-992f11792571?w=600&h=600&fit=crop&q=80" data-desc="Pre-washed for that perfectly worn-in feel. Vintage vibes with modern comfort.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1614975059251-992f11792571?w=400&h=360&fit=crop&q=80" alt="Vintage Washed Hoodie">
+            <div class="product-info">
+              <div class="product-name">Vintage Washed Hoodie</div>
+              <div class="product-category">Hoodies</div>
+              <div class="product-price">$85.00</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shirts Section -->
+      <section class="category-section" data-category-section="shirts">
+        <div class="category-header">
+          <h2 class="category-title">Shirts</h2>
+          <span class="category-count">6 items</span>
+        </div>
+        <div class="products-grid">
+          <div class="product-card" data-product-id="S1" data-category="shirts" data-name="Classic Oxford Shirt" data-price="69.00" data-image="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&h=600&fit=crop&q=80" data-desc="Timeless Oxford cloth button-down. A wardrobe essential for any occasion.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&h=360&fit=crop&q=80" alt="Classic Oxford Shirt">
+            <div class="product-info">
+              <div class="product-name">Classic Oxford Shirt</div>
+              <div class="product-category">Shirts</div>
+              <div class="product-price">$69.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="S2" data-category="shirts" data-name="Breezy Linen Shirt" data-price="79.00" data-image="https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600&h=600&fit=crop&q=80" data-tag="Best Seller" data-desc="Lightweight linen for warm weather comfort. Relaxed fit with a casual elegance.">
+            <span class="product-tag">Best Seller</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=400&h=360&fit=crop&q=80" alt="Breezy Linen Shirt">
+            <div class="product-info">
+              <div class="product-name">Breezy Linen Shirt</div>
+              <div class="product-category">Shirts</div>
+              <div class="product-price">$79.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="S3" data-category="shirts" data-name="Cozy Flannel Shirt" data-price="59.00" data-image="https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?w=600&h=600&fit=crop&q=80" data-desc="Brushed cotton flannel for ultimate coziness. Perfect for layering or wearing solo.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?w=400&h=360&fit=crop&q=80" alt="Cozy Flannel Shirt">
+            <div class="product-info">
+              <div class="product-name">Cozy Flannel Shirt</div>
+              <div class="product-category">Shirts</div>
+              <div class="product-price">$59.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="S4" data-category="shirts" data-name="Luxury Silk Shirt" data-price="129.00" data-image="https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600&h=600&fit=crop&q=80" data-tag="new" data-desc="Pure mulberry silk for a luxurious feel. Elevated style for special occasions.">
+            <span class="product-tag new">New</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=400&h=360&fit=crop&q=80" alt="Luxury Silk Shirt">
+            <div class="product-info">
+              <div class="product-name">Luxury Silk Shirt</div>
+              <div class="product-category">Shirts</div>
+              <div class="product-price">$129.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="S5" data-category="shirts" data-name="Chambray Work Shirt" data-price="75.00" data-image="https://images.unsplash.com/photo-1589310243389-96a5483213a8?w=600&h=600&fit=crop&q=80" data-desc="Durable chambray with a refined look. Workwear heritage meets modern style.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1589310243389-96a5483213a8?w=400&h=360&fit=crop&q=80" alt="Chambray Work Shirt">
+            <div class="product-info">
+              <div class="product-name">Chambray Work Shirt</div>
+              <div class="product-category">Shirts</div>
+              <div class="product-price">$75.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="S6" data-category="shirts" data-name="Striped Poplin Shirt" data-price="65.00" data-image="https://images.unsplash.com/photo-1603252109303-2751441dd157?w=600&h=600&fit=crop&q=80" data-tag="trending" data-desc="Crisp poplin with classic stripes. A versatile piece for office or weekend.">
+            <span class="product-tag trending">Trending</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1603252109303-2751441dd157?w=400&h=360&fit=crop&q=80" alt="Striped Poplin Shirt">
+            <div class="product-info">
+              <div class="product-name">Striped Poplin Shirt</div>
+              <div class="product-category">Shirts</div>
+              <div class="product-price">$65.00</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Jackets Section -->
+      <section class="category-section" data-category-section="jackets">
+        <div class="category-header">
+          <h2 class="category-title">Jackets</h2>
+          <span class="category-count">6 items</span>
+        </div>
+        <div class="products-grid">
+          <div class="product-card" data-product-id="J1" data-category="jackets" data-name="Classic Leather Jacket" data-price="299.00" data-image="https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&h=600&fit=crop&q=80" data-tag="Best Seller" data-desc="Genuine leather with a timeless silhouette. An investment piece that only gets better with age.">
+            <span class="product-tag">Best Seller</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&h=360&fit=crop&q=80" alt="Classic Leather Jacket">
+            <div class="product-info">
+              <div class="product-name">Classic Leather Jacket</div>
+              <div class="product-category">Jackets</div>
+              <div class="product-price">$299.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="J2" data-category="jackets" data-name="Denim Trucker Jacket" data-price="129.00" data-image="https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=600&h=600&fit=crop&q=80" data-desc="Classic denim jacket with authentic wash. A versatile layering piece for any season.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=400&h=360&fit=crop&q=80" alt="Denim Trucker Jacket">
+            <div class="product-info">
+              <div class="product-name">Denim Trucker Jacket</div>
+              <div class="product-category">Jackets</div>
+              <div class="product-price">$129.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="J3" data-category="jackets" data-name="Puffer Down Jacket" data-price="189.00" data-image="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&h=600&fit=crop&q=80" data-tag="new" data-desc="Premium down insulation for maximum warmth. Lightweight and packable for easy travel.">
+            <span class="product-tag new">New</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=360&fit=crop&q=80" alt="Puffer Down Jacket">
+            <div class="product-info">
+              <div class="product-name">Puffer Down Jacket</div>
+              <div class="product-category">Jackets</div>
+              <div class="product-price">$189.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="J4" data-category="jackets" data-name="Bomber Flight Jacket" data-price="159.00" data-image="https://images.unsplash.com/photo-1495105787522-5334e3ffa0ef?w=600&h=600&fit=crop&q=80" data-desc="Military-inspired bomber with ribbed trim. A statement piece with heritage appeal.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1495105787522-5334e3ffa0ef?w=400&h=360&fit=crop&q=80" alt="Bomber Flight Jacket">
+            <div class="product-info">
+              <div class="product-name">Bomber Flight Jacket</div>
+              <div class="product-category">Jackets</div>
+              <div class="product-price">$159.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="J5" data-category="jackets" data-name="Wool Peacoat" data-price="199.00" data-original-price="279.00" data-image="https://images.unsplash.com/photo-1548126032-079a0fb0099d?w=600&h=600&fit=crop&q=80" data-tag="sale" data-desc="Classic double-breasted peacoat in premium wool blend. Timeless sophistication.">
+            <span class="product-tag sale">Sale</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1548126032-079a0fb0099d?w=400&h=360&fit=crop&q=80" alt="Wool Peacoat">
+            <div class="product-info">
+              <div class="product-name">Wool Peacoat</div>
+              <div class="product-category">Jackets</div>
+              <div class="product-price">$199.00 <span class="original">$279.00</span></div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="J6" data-category="jackets" data-name="Windbreaker Shell" data-price="109.00" data-image="https://images.unsplash.com/photo-1520975661595-6453be3f7070?w=600&h=600&fit=crop&q=80" data-desc="Lightweight, water-resistant shell for unpredictable weather. Perfect for outdoor activities.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1520975661595-6453be3f7070?w=400&h=360&fit=crop&q=80" alt="Windbreaker Shell">
+            <div class="product-info">
+              <div class="product-name">Windbreaker Shell</div>
+              <div class="product-category">Jackets</div>
+              <div class="product-price">$109.00</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pants Section -->
+      <section class="category-section" data-category-section="pants">
+        <div class="category-header">
+          <h2 class="category-title">Pants</h2>
+          <span class="category-count">6 items</span>
+        </div>
+        <div class="products-grid">
+          <div class="product-card" data-product-id="P1" data-category="pants" data-name="Slim Fit Chinos" data-price="79.00" data-image="https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=600&h=600&fit=crop&q=80" data-tag="Best Seller" data-desc="Classic chinos with a modern slim fit. Versatile enough for work or weekend.">
+            <span class="product-tag">Best Seller</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=360&fit=crop&q=80" alt="Slim Fit Chinos">
+            <div class="product-info">
+              <div class="product-name">Slim Fit Chinos</div>
+              <div class="product-category">Pants</div>
+              <div class="product-price">$79.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="P2" data-category="pants" data-name="Classic Blue Jeans" data-price="89.00" data-image="https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&h=600&fit=crop&q=80" data-desc="Premium denim with the perfect amount of stretch. A true wardrobe staple.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&h=360&fit=crop&q=80" alt="Classic Blue Jeans">
+            <div class="product-info">
+              <div class="product-name">Classic Blue Jeans</div>
+              <div class="product-category">Pants</div>
+              <div class="product-price">$89.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="P3" data-category="pants" data-name="Relaxed Cargo Pants" data-price="95.00" data-image="https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=600&h=600&fit=crop&q=80" data-tag="new" data-desc="Modern cargo pants with a relaxed fit. Functional pockets meet street style.">
+            <span class="product-tag new">New</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=400&h=360&fit=crop&q=80" alt="Relaxed Cargo Pants">
+            <div class="product-info">
+              <div class="product-name">Relaxed Cargo Pants</div>
+              <div class="product-category">Pants</div>
+              <div class="product-price">$95.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="P4" data-category="pants" data-name="Tailored Trousers" data-price="119.00" data-image="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&h=600&fit=crop&q=80" data-desc="Impeccably tailored for a sophisticated look. From office to evening events.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400&h=360&fit=crop&q=80" alt="Tailored Trousers">
+            <div class="product-info">
+              <div class="product-name">Tailored Trousers</div>
+              <div class="product-category">Pants</div>
+              <div class="product-price">$119.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="P5" data-category="pants" data-name="Jogger Sweatpants" data-price="65.00" data-image="https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=600&h=600&fit=crop&q=80" data-tag="trending" data-desc="Premium cotton joggers for ultimate comfort. Elevated loungewear you can wear anywhere.">
+            <span class="product-tag trending">Trending</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=400&h=360&fit=crop&q=80" alt="Jogger Sweatpants">
+            <div class="product-info">
+              <div class="product-name">Jogger Sweatpants</div>
+              <div class="product-category">Pants</div>
+              <div class="product-price">$65.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="P6" data-category="pants" data-name="Linen Beach Pants" data-price="75.00" data-image="https://images.unsplash.com/photo-1519722417352-7d6959729417?w=600&h=600&fit=crop&q=80" data-desc="Lightweight linen for warm weather. Effortlessly cool with a relaxed silhouette.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1519722417352-7d6959729417?w=400&h=360&fit=crop&q=80" alt="Linen Beach Pants">
+            <div class="product-info">
+              <div class="product-name">Linen Beach Pants</div>
+              <div class="product-category">Pants</div>
+              <div class="product-price">$75.00</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shoes Section -->
+      <section class="category-section" data-category-section="shoes">
+        <div class="category-header">
+          <h2 class="category-title">Shoes</h2>
+          <span class="category-count">6 items</span>
+        </div>
+        <div class="products-grid">
+          <div class="product-card" data-product-id="SH1" data-category="shoes" data-name="Runner Sneakers" data-price="129.00" data-image="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&h=600&fit=crop&q=80" data-tag="Best Seller" data-desc="Lightweight runners with responsive cushioning. Designed for all-day comfort.">
+            <span class="product-tag">Best Seller</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=360&fit=crop&q=80" alt="Runner Sneakers">
+            <div class="product-info">
+              <div class="product-name">Runner Sneakers</div>
+              <div class="product-category">Shoes</div>
+              <div class="product-price">$129.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="SH2" data-category="shoes" data-name="High-Top Canvas" data-price="89.00" data-image="https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&h=600&fit=crop&q=80" data-desc="Classic high-top silhouette in durable canvas. Street style essential.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1549298916-b41d501d3772?w=400&h=360&fit=crop&q=80" alt="High-Top Canvas">
+            <div class="product-info">
+              <div class="product-name">High-Top Canvas</div>
+              <div class="product-category">Shoes</div>
+              <div class="product-price">$89.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="SH3" data-category="shoes" data-name="Leather Loafers" data-price="159.00" data-image="https://images.unsplash.com/photo-1600269452121-4f2416e55c28?w=600&h=600&fit=crop&q=80" data-tag="new" data-desc="Premium leather loafers with modern detailing. Effortless sophistication.">
+            <span class="product-tag new">New</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1600269452121-4f2416e55c28?w=400&h=360&fit=crop&q=80" alt="Leather Loafers">
+            <div class="product-info">
+              <div class="product-name">Leather Loafers</div>
+              <div class="product-category">Shoes</div>
+              <div class="product-price">$159.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="SH4" data-category="shoes" data-name="Minimalist Slip-On" data-price="79.00" data-image="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600&h=600&fit=crop&q=80" data-desc="Clean, minimalist slip-on design. Easy on, easy off, always stylish.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&h=360&fit=crop&q=80" alt="Minimalist Slip-On">
+            <div class="product-info">
+              <div class="product-name">Minimalist Slip-On</div>
+              <div class="product-category">Shoes</div>
+              <div class="product-price">$79.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="SH5" data-category="shoes" data-name="Sport Trainers" data-price="99.00" data-original-price="139.00" data-image="https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=600&h=600&fit=crop&q=80" data-tag="sale" data-desc="High-performance trainers for any workout. Breathable and supportive.">
+            <span class="product-tag sale">Sale</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=400&h=360&fit=crop&q=80" alt="Sport Trainers">
+            <div class="product-info">
+              <div class="product-name">Sport Trainers</div>
+              <div class="product-category">Shoes</div>
+              <div class="product-price">$99.00 <span class="original">$139.00</span></div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="SH6" data-category="shoes" data-name="Chelsea Boots" data-price="189.00" data-image="https://images.unsplash.com/photo-1605812860427-4024433a70fd?w=600&h=600&fit=crop&q=80" data-desc="Classic Chelsea boots in premium leather. Timeless style for any occasion.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1605812860427-4024433a70fd?w=400&h=360&fit=crop&q=80" alt="Chelsea Boots">
+            <div class="product-info">
+              <div class="product-name">Chelsea Boots</div>
+              <div class="product-category">Shoes</div>
+              <div class="product-price">$189.00</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Accessories Section -->
+      <section class="category-section" data-category-section="accessories">
+        <div class="category-header">
+          <h2 class="category-title">Accessories</h2>
+          <span class="category-count">6 items</span>
+        </div>
+        <div class="products-grid">
+          <div class="product-card" data-product-id="A1" data-category="accessories" data-name="Merino Wool Beanie" data-price="35.00" data-image="https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=600&h=600&fit=crop&q=80" data-tag="trending" data-desc="Soft merino wool beanie for cozy warmth. Classic style that never goes out of fashion." data-sizes="one-size">
+            <span class="product-tag trending">Trending</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=400&h=360&fit=crop&q=80" alt="Merino Wool Beanie">
+            <div class="product-info">
+              <div class="product-name">Merino Wool Beanie</div>
+              <div class="product-category">Accessories</div>
+              <div class="product-price">$35.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="A2" data-category="accessories" data-name="Cashmere Scarf" data-price="89.00" data-image="https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?w=600&h=600&fit=crop&q=80" data-desc="Luxuriously soft cashmere scarf. The perfect finishing touch to any outfit." data-sizes="one-size">
+            <img class="product-image" src="https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?w=400&h=360&fit=crop&q=80" alt="Cashmere Scarf">
+            <div class="product-info">
+              <div class="product-name">Cashmere Scarf</div>
+              <div class="product-category">Accessories</div>
+              <div class="product-price">$89.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="A3" data-category="accessories" data-name="Classic Baseball Cap" data-price="29.00" data-image="https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=600&h=600&fit=crop&q=80" data-desc="Classic baseball cap with adjustable strap. Effortless casual style." data-sizes="one-size">
+            <img class="product-image" src="https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=400&h=360&fit=crop&q=80" alt="Classic Baseball Cap">
+            <div class="product-info">
+              <div class="product-name">Classic Baseball Cap</div>
+              <div class="product-category">Accessories</div>
+              <div class="product-price">$29.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="A4" data-category="accessories" data-name="Leather Touch Gloves" data-price="65.00" data-image="https://images.unsplash.com/photo-1531938716357-224c16b5ace3?w=600&h=600&fit=crop&q=80" data-tag="Gift Idea" data-desc="Premium leather gloves with touchscreen compatibility. Style meets function.">
+            <span class="product-tag">Gift Idea</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1531938716357-224c16b5ace3?w=400&h=360&fit=crop&q=80" alt="Leather Touch Gloves">
+            <div class="product-info">
+              <div class="product-name">Leather Touch Gloves</div>
+              <div class="product-category">Accessories</div>
+              <div class="product-price">$65.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="A5" data-category="accessories" data-name="Canvas Backpack" data-price="119.00" data-image="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&h=600&fit=crop&q=80" data-tag="new" data-desc="Durable canvas backpack with leather accents. Perfect for daily adventures." data-sizes="one-size">
+            <span class="product-tag new">New</span>
+            <img class="product-image" src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=360&fit=crop&q=80" alt="Canvas Backpack">
+            <div class="product-info">
+              <div class="product-name">Canvas Backpack</div>
+              <div class="product-category">Accessories</div>
+              <div class="product-price">$119.00</div>
+            </div>
+          </div>
+          <div class="product-card" data-product-id="A6" data-category="accessories" data-name="Leather Belt" data-price="55.00" data-image="https://images.unsplash.com/photo-1594534475808-b18fc33b045e?w=600&h=600&fit=crop&q=80" data-desc="Full-grain leather belt with classic buckle. A timeless wardrobe essential.">
+            <img class="product-image" src="https://images.unsplash.com/photo-1594534475808-b18fc33b045e?w=400&h=360&fit=crop&q=80" alt="Leather Belt">
+            <div class="product-info">
+              <div class="product-name">Leather Belt</div>
+              <div class="product-category">Accessories</div>
+              <div class="product-price">$55.00</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- AI Assistant Column -->
+    <aside class="assistant-column">
+      <div class="assistant-panel">
+        <div class="assistant-header">
+          <div class="assistant-icon">🧠</div>
+          <div>
+            <div class="assistant-title">Smart Shopping Assistant</div>
+            <div class="assistant-subtitle">Powered by Boltic AI</div>
+          </div>
+        </div>
+
+        <div id="assistant-status">Listening to your behavior…</div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-products">0</div>
+            <div class="stat-label">Products Viewed</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-clicks">0</div>
+            <div class="stat-label">Interactions</div>
+          </div>
+        </div>
+
+        <div class="assistant-section">
+          <div class="assistant-section-label">Current Recommendation</div>
+          <div id="assistant-recommendation">
+            Browse our collection and I'll suggest personalized offers based on your interests.
+          </div>
+        </div>
+
+        <div class="assistant-section">
+          <div class="assistant-section-label">Why This Suggestion</div>
+          <div id="assistant-reason">
+            Waiting for interaction signals…
+          </div>
+          <div id="assistant-confidence" style="display: none;">
+            <span>●</span> Confidence: <span class="confidence-value">—</span>
+          </div>
+        </div>
+
+        <!-- automated Recommendations Section -->
+        <div class="assistant-section" style="background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.1)); border: 1px solid rgba(99,102,241,0.2);">
+          <div class="assistant-section-label" style="color: #6366f1;">🔥 Hot Picks For You</div>
+          <div class="automated-recommendations">
+            <div class="rec-item" data-rec-product="P2">
+              <span class="rec-badge">10% OFF</span>
+              <span class="rec-name">Classic Blue Jeans</span>
+              <span class="rec-price">$89 → $80.10</span>
+            </div>
+            <div class="rec-item" data-rec-product="J1">
+              <span class="rec-badge new">Trending</span>
+              <span class="rec-name">Classic Leather Jacket</span>
+              <span class="rec-price">$299</span>
+            </div>
+            <div class="rec-item" data-rec-product="SH1">
+              <span class="rec-badge hot">Best Seller</span>
+              <span class="rec-name">Runner Sneakers</span>
+              <span class="rec-price">$129</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="log-section">
+          <div class="log-title">
+            <span>📋</span> Activity Log
+          </div>
+          <div id="assistant-log">
+            <div class="log-entry">Session started — waiting for events…</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Product Modal -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="product-modal">
+      <button class="modal-close" id="modal-close">✕</button>
+      <div class="modal-content">
+        <div class="modal-image-section">
+          <img class="modal-image" id="modal-image" src="" alt="">
+          <span class="modal-tag" id="modal-tag"></span>
+        </div>
+        <div class="modal-details">
+          <div class="modal-category" id="modal-category"></div>
+          <h2 class="modal-title" id="modal-title"></h2>
+          <div class="modal-price" id="modal-price"></div>
+          <p class="modal-description" id="modal-description"></p>
+          
+          <div class="size-section">
+            <div class="size-label">
+              <span>Select Size</span>
+              <span class="size-guide-link" id="size-guide-link">Size Guide</span>
+            </div>
+            <div class="size-options" id="size-options"></div>
+          </div>
+
+          <div class="quantity-section">
+            <div class="quantity-label">Quantity</div>
+            <div class="quantity-selector">
+              <button class="qty-btn" id="qty-minus">−</button>
+              <input type="text" class="qty-value" id="qty-value" value="1" readonly>
+              <button class="qty-btn" id="qty-plus">+</button>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button class="add-to-cart-btn" id="add-to-cart-btn">
+              <span>🛒</span> Add to Cart
+            </button>
+            <button class="wishlist-btn" id="wishlist-btn">♡</button>
+          </div>
+
+          <div class="product-features">
+            <div class="feature-item"><span class="icon">🚚</span> Free Shipping</div>
+            <div class="feature-item"><span class="icon">↩️</span> 30-Day Returns</div>
+            <div class="feature-item"><span class="icon">🔒</span> Secure Checkout</div>
+            <div class="feature-item"><span class="icon">💳</span> Pay in 4</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Sidebar -->
+  <div class="cart-overlay" id="cart-overlay"></div>
+  <div class="cart-sidebar" id="cart-sidebar">
+    <div class="cart-header">
+      <h3 class="cart-title">Your Cart</h3>
+      <button class="cart-close" id="cart-close">✕</button>
+    </div>
+    <div class="cart-items" id="cart-items">
+      <div class="cart-empty">
+        <div class="cart-empty-icon">🛒</div>
+        <p>Your cart is empty</p>
+      </div>
+    </div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span class="cart-total-label">Total</span>
+        <span class="cart-total-value" id="cart-total">$0.00</span>
+      </div>
+      <button class="checkout-btn">Proceed to Checkout</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="ai-toast"></div>
+
+  <!-- ============================
+       JAVASCRIPT
+  ============================ -->
+  <script>
+    // ========================================
+    // CONFIGURATION & GLOBAL STATE
+    // ========================================
+    
+    // Backend endpoint URL - Boltic workflow handles the AI agent
+    const BOLTIC_URL = "https://asia-south1.workflow.boltic.app/783e3ae7-a487-4496-a7db-138f8baae209";
+    
+    // Generate unique session ID for this browsing session
+    const sessionId = crypto.randomUUID();
+    
+    // Buffer to collect interaction events before sending to backend
+    let eventBuffer = [];
+    
+    // Track hover start times for duration calculation
+    let productHoverStart = {};
+    
+    // Track which category section is currently visible
+    let currentCategory = null;
+    let categoryEnterTime = null;
+    
+    // Product name lookup for better logging
+    const productNames = {};
+    
+    // Stats tracking
+    let productsViewed = new Set();
+    let totalClicks = 0;
+    
+    // Shopping cart
+    let cart = [];
+    
+    // automated: Jeans tracking for special offer
+    let jeansHovered = false;
+    let jeansOfferShown = false;
+    
+    // Current product in modal
+    let currentProduct = null;
+    let selectedSize = null;
+    let quantity = 1;
+    
+    // ========================================
+    // DOM REFERENCES
+    // ========================================
+    
+    const assistantStatus = document.getElementById('assistant-status');
+    const assistantRecommendation = document.getElementById('assistant-recommendation');
+    const assistantReason = document.getElementById('assistant-reason');
+    const assistantConfidence = document.getElementById('assistant-confidence');
+    const assistantLog = document.getElementById('assistant-log');
+    const aiToast = document.getElementById('ai-toast');
+    const statProducts = document.getElementById('stat-products');
+    const statClicks = document.getElementById('stat-clicks');
+    
+    // Modal elements
+    const productModal = document.getElementById('product-modal');
+    const modalClose = document.getElementById('modal-close');
+    const modalImage = document.getElementById('modal-image');
+    const modalTag = document.getElementById('modal-tag');
+    const modalCategory = document.getElementById('modal-category');
+    const modalTitle = document.getElementById('modal-title');
+    const modalPrice = document.getElementById('modal-price');
+    const modalDescription = document.getElementById('modal-description');
+    const sizeOptions = document.getElementById('size-options');
+    const qtyMinus = document.getElementById('qty-minus');
+    const qtyPlus = document.getElementById('qty-plus');
+    const qtyValue = document.getElementById('qty-value');
+    const addToCartBtn = document.getElementById('add-to-cart-btn');
+    
+    // Cart elements
+    const cartBtn = document.getElementById('cart-btn');
+    const cartCount = document.getElementById('cart-count');
+    const cartOverlay = document.getElementById('cart-overlay');
+    const cartSidebar = document.getElementById('cart-sidebar');
+    const cartClose = document.getElementById('cart-close');
+    const cartItems = document.getElementById('cart-items');
+    const cartTotal = document.getElementById('cart-total');
+    
+    // ========================================
+    // INITIALIZATION
+    // ========================================
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log(`[Stylo AI] Session started: ${sessionId}`);
+      
+      // Build product name lookup
+      document.querySelectorAll('[data-product-id]').forEach(card => {
+        const id = card.dataset.productId;
+        const name = card.querySelector('.product-name')?.textContent || id;
+        productNames[id] = name;
+      });
+      
+      // Initialize all tracking systems
+      initCategoryFilter();
+      initProductTracking();
+      initCategoryTracking();
+      initProductModal();
+      initCart();
+      initautomatedRecommendations();
+      startEventFlushing();
+      
+      // Add initial log entry with session info
+      addLogEntry(`Session ${sessionId.slice(0, 8)}... initialized`);
+    });
+    
+    // ========================================
+    // automatedRECOMMENDATIONS CLICK HANDLER
+    // ========================================
+    
+    function initautomatedRecommendations() {
+      document.querySelectorAll('.rec-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const productId = item.dataset.recProduct;
+          const productCard = document.querySelector(`[data-product-id="${productId}"]`);
+          
+          if (productCard) {
+            // Show all categories first
+            document.querySelectorAll('.category-section').forEach(s => s.classList.remove('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.nav-btn[data-filter="all"]').classList.add('active');
+            
+            // Scroll to product and open modal
+            productCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => {
+              openProductModal(productCard);
+            }, 300);
+          }
+        });
+      });
+    }
+    
+    // ========================================
+    // CATEGORY FILTER NAVIGATION
+    // ========================================
+    
+    function initCategoryFilter() {
+      const navButtons = document.querySelectorAll('.nav-btn');
+      const categorySections = document.querySelectorAll('.category-section');
+      
+      navButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const filter = btn.dataset.filter;
+          
+          // Update active button
+          navButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          
+          // Filter categories
+          categorySections.forEach(section => {
+            const category = section.dataset.categorySection;
+            if (filter === 'all' || category === filter) {
+              section.classList.remove('hidden');
+            } else {
+              section.classList.add('hidden');
+            }
+          });
+          
+          // automated: Check if user hovered on jeans and left pants category
+          if (filter !== 'pants' && filter !== 'all' && jeansHovered && !jeansOfferShown) {
+            jeansOfferShown = true;
+            setTimeout(() => {
+              showClickableToast('🎉 HEY! You have 10% OFF on Classic Blue Jeans! Click here to grab the deal!', () => {
+                // Reset filter to show pants
+                navButtons.forEach(b => b.classList.remove('active'));
+                document.querySelector('.nav-btn[data-filter="pants"]').classList.add('active');
+                categorySections.forEach(section => {
+                  if (section.dataset.categorySection === 'pants') {
+                    section.classList.remove('hidden');
+                  } else {
+                    section.classList.add('hidden');
+                  }
+                });
+                // Open the jeans product modal
+                const jeansCard = document.querySelector('[data-product-id="P2"]');
+                if (jeansCard) openProductModal(jeansCard);
+              });
+            }, 2000); // 2 second delay
+          }
+          
+          // Track filter change
+          eventBuffer.push({
+            type: 'filter_change',
+            category: filter,
+            ts: Date.now()
+          });
+        });
+      });
+    }
+    
+    // ========================================
+    // PRODUCT INTERACTION TRACKING
+    // ========================================
+    
+    function initProductTracking() {
+      const productCards = document.querySelectorAll('[data-product-id]');
+      
+      productCards.forEach(card => {
+        const productId = card.dataset.productId;
+        const category = card.dataset.category;
+        
+        // Track hover start
+        card.addEventListener('mouseenter', () => {
+          productHoverStart[productId] = Date.now();
+          
+          // Track unique products viewed
+          productsViewed.add(productId);
+          updateStats();
+          
+          // automated: Track jeans hover
+          if (productId === 'P2') {
+            jeansHovered = true;
+          }
+          
+          eventBuffer.push({
+            type: 'hover_start',
+            product_id: productId,
+            category: category,
+            ts: Date.now()
+          });
+          
+          console.log(`[Track] Hover start: ${productId}`);
+        });
+        
+        // Track hover end with duration
+        card.addEventListener('mouseleave', () => {
+          const startTime = productHoverStart[productId];
+          let duration = 0;
+          
+          if (startTime) {
+            duration = Date.now() - startTime;
+            delete productHoverStart[productId];
+          }
+          
+          eventBuffer.push({
+            type: 'hover_end',
+            product_id: productId,
+            category: category,
+            duration_ms: duration,
+            ts: Date.now()
+          });
+          
+          console.log(`[Track] Hover end: ${productId} (${duration}ms)`);
+        });
+        
+        // Track single clicks - open modal
+        card.addEventListener('click', () => {
+          totalClicks++;
+          updateStats();
+          
+
+          
+          eventBuffer.push({
+            type: 'click',
+            product_id: productId,
+            category: category,
+            ts: Date.now()
+          });
+          
+          console.log(`[Track] Click: ${productId}`);
+          addLogEntry(`Clicked on ${productNames[productId]}`);
+          
+          // Open product modal
+          openProductModal(card);
+        });
+        
+        // Track double clicks (strong interest signal)
+        card.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          eventBuffer.push({
+            type: 'double_click',
+            product_id: productId,
+            category: category,
+            ts: Date.now()
+          });
+          
+          console.log(`[Track] Double-click: ${productId}`);
+          addLogEntry(`Double-clicked ${productNames[productId]}`);
+        });
+      });
+      
+      console.log(`[Stylo AI] Tracking ${productCards.length} products`);
+    }
+    
+    // ========================================
+    // PRODUCT MODAL
+    // ========================================
+    
+    function initProductModal() {
+      // Close modal
+      modalClose.addEventListener('click', closeProductModal);
+      productModal.addEventListener('click', (e) => {
+        if (e.target === productModal) closeProductModal();
+      });
+      
+      // Quantity controls
+      qtyMinus.addEventListener('click', () => {
+        if (quantity > 1) {
+          quantity--;
+          qtyValue.value = quantity;
+        }
+      });
+      
+      qtyPlus.addEventListener('click', () => {
+        if (quantity < 10) {
+          quantity++;
+          qtyValue.value = quantity;
+        }
+      });
+      
+      // Add to cart
+      addToCartBtn.addEventListener('click', addToCart);
+      
+      // Size guide
+      document.getElementById('size-guide-link').addEventListener('click', () => {
+        showToast('Size Guide: XS (0-2), S (4-6), M (8-10), L (12-14), XL (16-18)');
+      });
+      
+      // Escape key to close
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeProductModal();
+          closeCart();
+        }
+      });
+    }
+    
+    function openProductModal(card) {
+      currentProduct = {
+        id: card.dataset.productId,
+        name: card.dataset.name,
+        price: parseFloat(card.dataset.price),
+        originalPrice: card.dataset.originalPrice ? parseFloat(card.dataset.originalPrice) : null,
+        image: card.dataset.image,
+        category: card.dataset.category,
+        tag: card.dataset.tag || null,
+        description: card.dataset.desc || 'Premium quality item crafted with attention to detail.',
+        sizes: card.dataset.sizes || null
+      };
+      
+      // Reset state
+      selectedSize = null;
+      quantity = 1;
+      qtyValue.value = 1;
+      addToCartBtn.classList.remove('added');
+      addToCartBtn.innerHTML = '<span>🛒</span> Add to Cart';
+      
+      // Populate modal
+      modalImage.src = currentProduct.image;
+      modalImage.alt = currentProduct.name;
+      modalCategory.textContent = currentProduct.category.charAt(0).toUpperCase() + currentProduct.category.slice(1);
+      modalTitle.textContent = currentProduct.name;
+      modalDescription.textContent = currentProduct.description;
+      
+      // Price
+      if (currentProduct.originalPrice) {
+        modalPrice.innerHTML = `$${currentProduct.price.toFixed(2)} <span class="original">$${currentProduct.originalPrice.toFixed(2)}</span>`;
+      } else {
+        modalPrice.textContent = `$${currentProduct.price.toFixed(2)}`;
+      }
+      
+      // Tag
+      if (currentProduct.tag) {
+        modalTag.textContent = currentProduct.tag;
+        modalTag.style.display = 'block';
+        modalTag.className = 'modal-tag';
+        if (currentProduct.tag.toLowerCase() === 'new') modalTag.classList.add('new');
+        if (currentProduct.tag.toLowerCase() === 'sale') modalTag.classList.add('sale');
+        if (currentProduct.tag.toLowerCase() === 'trending') modalTag.classList.add('trending');
+      } else {
+        modalTag.style.display = 'none';
+      }
+      
+      // Sizes
+      let sizes = ['XS', 'S', 'M', 'L', 'XL'];
+      if (currentProduct.sizes === 'one-size') {
+        sizes = ['One Size'];
+      } else if (currentProduct.category === 'shoes') {
+        sizes = ['7', '8', '9', '10', '11', '12'];
+      } else if (currentProduct.category === 'pants') {
+        sizes = ['28', '30', '32', '34', '36', '38'];
+      } else if (currentProduct.category === 'accessories' && currentProduct.name.includes('Belt')) {
+        sizes = ['S', 'M', 'L', 'XL'];
+      } else if (currentProduct.category === 'accessories' && currentProduct.name.includes('Gloves')) {
+        sizes = ['S', 'M', 'L'];
+      }
+      
+      sizeOptions.innerHTML = sizes.map((size, i) => `
+        <button class="size-btn ${i === 2 ? 'disabled' : ''}" data-size="${size}" ${i === 2 ? 'disabled' : ''}>
+          ${size}
+        </button>
+      `).join('');
+      
+      // Size button clicks
+      sizeOptions.querySelectorAll('.size-btn:not(.disabled)').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sizeOptions.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedSize = btn.dataset.size;
+        });
+      });
+      
+      // Show modal
+      productModal.classList.add('active');
+      document.body.classList.add('modal-open');
+      
+      // Track modal open
+      eventBuffer.push({
+        type: 'product_view',
+        product_id: currentProduct.id,
+        category: currentProduct.category,
+        ts: Date.now()
+      });
+    }
+    
+    function closeProductModal() {
+      productModal.classList.remove('active');
+      document.body.classList.remove('modal-open');
+      currentProduct = null;
+    }
+    
+    // ========================================
+    // SHOPPING CART
+    // ========================================
+    
+    function initCart() {
+      cartBtn.addEventListener('click', openCart);
+      cartClose.addEventListener('click', closeCart);
+      cartOverlay.addEventListener('click', closeCart);
+    }
+    
+    function openCart() {
+      cartOverlay.classList.add('active');
+      cartSidebar.classList.add('active');
+      document.body.classList.add('modal-open');
+    }
+    
+    function closeCart() {
+      cartOverlay.classList.remove('active');
+      cartSidebar.classList.remove('active');
+      if (!productModal.classList.contains('active')) {
+        document.body.classList.remove('modal-open');
+      }
+    }
+    
+    function addToCart() {
+      if (!currentProduct) return;
+      
+      if (!selectedSize) {
+        showToast('Please select a size');
+        return;
+      }
+      
+      const cartItem = {
+        id: currentProduct.id,
+        name: currentProduct.name,
+        price: currentProduct.price,
+        image: currentProduct.image,
+        size: selectedSize,
+        quantity: quantity
+      };
+      
+      // Check if item already in cart
+      const existingIndex = cart.findIndex(item => item.id === cartItem.id && item.size === cartItem.size);
+      
+      if (existingIndex > -1) {
+        cart[existingIndex].quantity += quantity;
+      } else {
+        cart.push(cartItem);
+      }
+      
+      // Update UI
+      updateCartUI();
+      
+      // Show success
+      addToCartBtn.classList.add('added');
+      addToCartBtn.innerHTML = '<span>✓</span> Added to Cart';
+      
+      showToast(`${currentProduct.name} added to cart!`);
+      
+      // Track add to cart
+      eventBuffer.push({
+        type: 'add_to_cart',
+        product_id: currentProduct.id,
+        category: currentProduct.category,
+        size: selectedSize,
+        quantity: quantity,
+        ts: Date.now()
+      });
+      
+      addLogEntry(`Added ${currentProduct.name} to cart`);
+      
+      // Reset button after delay
+      setTimeout(() => {
+        if (addToCartBtn.classList.contains('added')) {
+          addToCartBtn.classList.remove('added');
+          addToCartBtn.innerHTML = '<span>🛒</span> Add to Cart';
+        }
+      }, 2000);
+    }
+    
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      updateCartUI();
+    }
+    
+    function updateCartUI() {
+      // Update count
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      cartCount.textContent = totalItems;
+      cartCount.classList.toggle('hidden', totalItems === 0);
+      
+      // Update cart items
+      if (cart.length === 0) {
+        cartItems.innerHTML = `
+          <div class="cart-empty">
+            <div class="cart-empty-icon">🛒</div>
+            <p>Your cart is empty</p>
+          </div>
+        `;
+      } else {
+        cartItems.innerHTML = cart.map((item, index) => `
+          <div class="cart-item">
+            <img class="cart-item-image" src="${item.image}" alt="${item.name}">
+            <div class="cart-item-details">
+              <div class="cart-item-name">${item.name}</div>
+              <div class="cart-item-meta">Size: ${item.size} • Qty: ${item.quantity}</div>
+              <div class="cart-item-price">$${(item.price * item.quantity).toFixed(2)}</div>
+            </div>
+            <button class="cart-item-remove" data-index="${index}">✕</button>
+          </div>
+        `).join('');
+        
+        // Add remove handlers
+        cartItems.querySelectorAll('.cart-item-remove').forEach(btn => {
+          btn.addEventListener('click', () => {
+            removeFromCart(parseInt(btn.dataset.index));
+          });
+        });
+      }
+      
+      // Update total
+      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      cartTotal.textContent = `$${total.toFixed(2)}`;
+    }
+    
+    // ========================================
+    // CATEGORY DWELL TIME TRACKING
+    // ========================================
+    
+    function initCategoryTracking() {
+      const categorySections = document.querySelectorAll('[data-category-section]');
+      
+      // Use IntersectionObserver to detect when category sections are visible
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const category = entry.target.dataset.categorySection;
+          
+          if (entry.isIntersecting && entry.intersectionRatio > 0.5) {
+            // Section became visible - start tracking dwell time
+            if (currentCategory !== category) {
+              // If we were tracking a different category, log its dwell time
+              if (currentCategory && categoryEnterTime) {
+                const dwell = Date.now() - categoryEnterTime;
+                eventBuffer.push({
+                  type: 'scroll_category',
+                  category: currentCategory,
+                  dwell_ms: dwell,
+                  ts: Date.now()
+                });
+                console.log(`[Track] Category dwell: ${currentCategory} (${dwell}ms)`);
+              }
+              
+              // Start tracking new category
+              currentCategory = category;
+              categoryEnterTime = Date.now();
+              console.log(`[Track] Viewing category: ${category}`);
+            }
+          } else if (category === currentCategory && entry.intersectionRatio < 0.5) {
+            // Current category left viewport
+            if (categoryEnterTime) {
+              const dwell = Date.now() - categoryEnterTime;
+              eventBuffer.push({
+                type: 'scroll_category',
+                category: currentCategory,
+                dwell_ms: dwell,
+                ts: Date.now()
+              });
+              console.log(`[Track] Category dwell: ${currentCategory} (${dwell}ms)`);
+            }
+            
+            currentCategory = null;
+            categoryEnterTime = null;
+          }
+        });
+      }, {
+        threshold: [0.5],
+        rootMargin: '0px'
+      });
+      
+      categorySections.forEach(section => observer.observe(section));
+      console.log(`[Stylo AI] Tracking ${categorySections.length} category sections`);
+    }
+    
+    // ========================================
+    // EVENT FLUSHING TO BOLTIC BACKEND
+    // ========================================
+    
+    function startEventFlushing() {
+      // Flush events every 5 seconds to Boltic
+      setInterval(flushEvents, 5000);
+      
+      // Also flush on page unload for data persistence
+      window.addEventListener('beforeunload', () => {
+        if (eventBuffer.length > 0) {
+          const payload = {
+            session_id: sessionId,
+            timestamp: new Date().toISOString(),
+            events: eventBuffer
+          };
+          
+          // Use sendBeacon for reliable delivery on page unload
+          navigator.sendBeacon(BOLTIC_URL, JSON.stringify(payload));
+        }
+      });
+    }
+    
+    async function flushEvents() {
+      // Skip if no events to send
+      if (eventBuffer.length === 0) {
+        return;
+      }
+      
+      // Prepare payload for Boltic
+      const payload = {
+        session_id: sessionId,
+        timestamp: new Date().toISOString(),
+        events: [...eventBuffer]
+      };
+      
+      // Clear buffer immediately to avoid duplicate sends
+      eventBuffer = [];
+      
+      console.log(`[Stylo AI] Flushing ${payload.events.length} events to Boltic...`);
+      updateStatus('Syncing with agent…');
+      
+      try {
+        const response = await fetch(BOLTIC_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('[Stylo AI] Boltic response:', data);
+          handleAgentAction(data);
+          updateStatus('Agent updated');
+        } else {
+          console.error('[Stylo AI] Boltic error:', response.status);
+          updateStatus('Connection issue — retrying...');
+        }
+      } catch (error) {
+        console.error('[Stylo AI] Network error:', error);
+        updateStatus('Offline — events queued');
+        
+        // Put events back in buffer for retry
+        eventBuffer = [...payload.events, ...eventBuffer];
+      }
+    }
+    
+    // ========================================
+    // HANDLE BOLTIC BACKEND RESPONSES
+    // ========================================
+    
+    function handleAgentAction(action) {
+      // If response is a string, try to parse as JSON
+      if (typeof action === 'string') {
+        try {
+          action = JSON.parse(action);
+        } catch (e) {
+          console.error('[Stylo AI] Failed to parse action:', e);
+          return;
+        }
+      }
+      
+      // Validate response
+      if (!action || typeof action !== 'object') {
+        console.log('[Stylo AI] Invalid action received');
+        return;
+      }
+      
+      // Update assistant panel timestamp
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-US', { hour12: false });
+      updateStatus(`Last update: ${timeStr}`);
+      
+      // Update recommendation if provided
+      if (action.recommendation) {
+        assistantRecommendation.textContent = action.recommendation;
+      } else if (action.message) {
+        assistantRecommendation.textContent = action.message;
+      }
+      
+      // Update reason if provided
+      if (action.reason) {
+        assistantReason.textContent = `Why: ${action.reason}`;
+      }
+      
+      // Update confidence if provided
+      if (action.confidence) {
+        assistantConfidence.style.display = 'inline-flex';
+        assistantConfidence.querySelector('.confidence-value').textContent = action.confidence;
+      }
+      
+      // Add log entry
+      const logText = `${timeStr} – ${action.action || 'update'}${action.target_product_id ? ` (${action.target_product_id})` : ''}`;
+      addLogEntry(logText);
+      
+      // Execute action-specific UI changes based on Boltic response
+      switch (action.action) {
+        case 'show_offer_reminder':
+          showToast(action.message || 'Special offer available on this item!');
+          if (action.target_product_id) {
+            highlightProduct(action.target_product_id);
+          }
+          break;
+          
+        case 'show_size_guide':
+          showToast(action.message || 'Need help with sizing? Here\'s a quick guide.');
+          break;
+          
+        case 'show_gifting_flow':
+          showToast(action.message || 'Buying this as a gift? Add gift wrap and a note!');
+          if (action.target_product_id) {
+            highlightProduct(action.target_product_id);
+          }
+          break;
+          
+        case 'show_fast_delivery':
+          showToast(action.message || 'Good news: Fast delivery available for this item!');
+          if (action.target_product_id) {
+            highlightProduct(action.target_product_id);
+          }
+          break;
+          
+        case 'show_similar_products':
+          showToast(action.message || 'Check out similar products you might like!');
+          break;
+          
+        case 'show_bundle_deal':
+          showToast(action.message || 'Save more with our bundle deal!');
+          if (action.target_product_id) {
+            highlightProduct(action.target_product_id);
+          }
+          break;
+          
+        case 'no_special_action':
+        default:
+          // Just update the panel, no toast or highlight
+          console.log('[Stylo AI] No special action required');
+          break;
+      }
+    }
+    
+    // ========================================
+    // UI HELPER FUNCTIONS
+    // ========================================
+    
+    function updateStatus(text) {
+      assistantStatus.textContent = text;
+    }
+    
+    function updateStats() {
+      statProducts.textContent = productsViewed.size;
+      statClicks.textContent = totalClicks;
+    }
+    
+    function addLogEntry(text) {
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.textContent = text;
+      
+      // Add to top of log
+      assistantLog.insertBefore(entry, assistantLog.firstChild);
+      
+      // Keep only last 5 entries
+      while (assistantLog.children.length > 5) {
+        assistantLog.removeChild(assistantLog.lastChild);
+      }
+    }
+    
+    function showToast(message) {
+      aiToast.textContent = message;
+      aiToast.onclick = null;
+      aiToast.style.cursor = 'default';
+      aiToast.classList.add('visible');
+      
+      // Auto-hide after 4.5 seconds
+      setTimeout(() => {
+        aiToast.classList.remove('visible');
+      }, 4500);
+    }
+    
+    function showClickableToast(message, onClick) {
+      aiToast.textContent = message;
+      aiToast.style.cursor = 'pointer';
+      aiToast.classList.add('visible', 'clickable');
+      
+      aiToast.onclick = () => {
+        aiToast.classList.remove('visible', 'clickable');
+        aiToast.onclick = null;
+        if (onClick) onClick();
+      };
+      
+      // Auto-hide after 8 seconds if not clicked
+      setTimeout(() => {
+        if (aiToast.classList.contains('visible')) {
+          aiToast.classList.remove('visible', 'clickable');
+          aiToast.onclick = null;
+        }
+      }, 8000);
+    }
+    
+    function highlightProduct(productId) {
+      const card = document.querySelector(`[data-product-id="${productId}"]`);
+      
+      if (card) {
+        // Make sure the category is visible
+        const section = card.closest('.category-section');
+        if (section && section.classList.contains('hidden')) {
+          // Show all categories first
+          document.querySelectorAll('.category-section').forEach(s => s.classList.remove('hidden'));
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+          document.querySelector('.nav-btn[data-filter="all"]').classList.add('active');
+        }
+        
+        // Scroll product into view
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        // Add highlight effect
+        card.classList.add('highlighted');
+        
+        // Remove highlight after animation completes
+        setTimeout(() => {
+          card.classList.remove('highlighted');
+        }, 4500);
+      }
+    }
+  </script>
+</body>
+</html>
